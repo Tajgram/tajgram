@@ -145,7 +145,7 @@ android {
     buildFeatures {
         buildConfig = true
     }
-    namespace 'org.telegram.messenger.huawei'
+    namespace 'org.tajgram.messenger.huawei'
 
     lint {
         checkReleaseBuilds = false

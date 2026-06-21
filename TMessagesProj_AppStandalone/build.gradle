@@ -137,7 +137,7 @@ android {
     buildFeatures {
         buildConfig = true
     }
-    namespace 'org.telegram.messenger.web'
+    namespace 'org.tajgram.messenger.web'
 
     lint {
         checkReleaseBuilds = false

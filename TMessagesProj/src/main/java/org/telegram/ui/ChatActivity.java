@@ -31268,17 +31268,7 @@ public class ChatActivity extends BaseFragment implements
     @Override
     public void onResume() {
         super.onResume();
-        if (org.telegram.messenger.BuildVars.ANTI_SPY_SCREENSHOT_LOCK) {
-            if (getParentActivity() != null) {
-                getParentActivity().getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
-            }
-        }
-        // === TAJGRAM SCREENSHOT LOCK START ===
-    }
-    // === TAJGRAM SCREENSHOT LOCK END ===
-
-    ===
-checkShowBlur(false);
+        checkShowBlur(false);
         activityResumeTime = System.currentTimeMillis();
         if (wasPaused && currentUser != null && currentUser.bot && chatMode == MODE_DEFAULT) {
             // the chat was kept open (back stack, app in background): the bot's description is not pushed by the server

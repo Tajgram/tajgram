@@ -27,7 +27,24 @@ android {
     compileSdk 36
     buildToolsVersion '36.0.0'
 
-    defaultConfig.applicationId = APP_PACKAGE
+    defaultConfig {
+        minSdkVersion 21
+        targetSdkVersion 35
+        versionName APP_VERSION_NAME
+        versionCode Integer.parseInt(APP_VERSION_CODE)
+        ndkVersion "27.2.12479018"
+        applicationId = APP_PACKAGE
+        multiDexEnabled true
+
+        vectorDrawables.generatedDensities = ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi']
+
+        externalNativeBuild {
+            cmake {
+                version '3.10.2'
+                arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-21'
+            }
+        }
+    }
 
 
     lint {
@@ -176,6 +193,7 @@ android {
     buildFeatures {
         buildConfig = true
     }
+    
     namespace 'org.telegram.messenger.regular'
 
     lint {

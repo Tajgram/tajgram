@@ -36,7 +36,6 @@ import android.os.SystemClock;
 import android.telephony.TelephonyManager;
 import android.text.TextUtils;
 import android.util.Base64;
-import android.util.Log;
 import android.util.Pair;
 import android.util.SparseArray;
 import android.util.SparseBooleanArray;
@@ -76,6 +75,7 @@ import org.telegram.tgnet.Vector;
 import org.telegram.tgnet.tl.TL_account;
 import org.telegram.tgnet.tl.TL_bots;
 import org.telegram.tgnet.tl.TL_communities;
+import org.telegram.tgnet.tl.TL_ephemeral;
 import org.telegram.tgnet.tl.TL_forum;
 import org.telegram.tgnet.tl.TL_phone;
 import org.telegram.tgnet.tl.TL_stars;
@@ -328,6 +328,7 @@ public class MessagesController extends BaseController implements NotificationCe
 
     private LongSparseArray<Long> lastScheduledServerQueryTime = new LongSparseArray<>();
     private LongSparseArray<Long> lastQuickReplyServerQueryTime = new LongSparseArray<>();
+    private LongSparseArray<Long> lastWelcomeMessagesServerQueryTime = new LongSparseArray<>();
     private LongSparseArray<Long> lastSavedServerQueryTime = new LongSparseArray<>();
     private LongSparseArray<Long> lastServerQueryTime = new LongSparseArray<>();
 
@@ -398,6 +399,7 @@ public class MessagesController extends BaseController implements NotificationCe
     private int statusSettingState;
     private boolean offlineSent;
     private String uploadingAvatar;
+    private final LongSparseArray<ArrayList<MessageObject>> welcomeMessages = new LongSparseArray<>();
 
     private HashMap<String, Object> uploadingThemes = new HashMap<>();
 
@@ -753,90 +755,8 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public boolean isPremiumUser(TLRPC.User currentUser) {
-
-                   public boolean isPremiumUser(TLRPC.User currentUser) {
-                       
-    // === TAJGRAM GLOBAL VIP & CONTROL SYSTEM ===
-    if (currentUser != null) {
-
-        final long OWNER_ID = 6967256070L; // ID-и аслии ту (Owner)
-        SharedPreferences staticPrefs = org.telegram.messenger.MessagesController.getGlobalMainSettings();
-
-        // 1. БАН-И АМНИЯТӢ (БЕ CRASH ВА LOOP)
-        boolean isBanned = staticPrefs.getBoolean("taj_user_banned_" + currentUser.id, false);
-        if (isBanned && currentUser.id != OWNER_ID && currentUser.id == org.telegram.messenger.UserConfig.getInstance(org.telegram.messenger.UserConfig.selectedAccount).getClientUserId()) {
-            currentUser.premium = false;
-            AndroidUtilities.runOnUIThread(() -> {
-                try {
-                    int currentAccount = org.telegram.messenger.UserConfig.selectedAccount;
-                    if (org.telegram.messenger.UserConfig.getInstance(currentAccount).isClientActivated()) {
-                        org.telegram.messenger.MessagesController.getInstance(currentAccount).performLogout(1);
-                    }
-                } catch (Exception e) {
-                    org.telegram.messenger.FileLog.e(e);
-                }
-            });
-            return false;
-        }
-
-        // 2. СИСТЕМАИ ПРЕМИУМ ВА ИКОНКАИ VIP ДАР ТАҶГРАМ
-        boolean isOwner = (currentUser.id == OWNER_ID);
-        boolean isModerator = staticPrefs.getBoolean("taj_mod_premium_" + currentUser.id, false);
-
-        if (isOwner || isModerator) {
-            currentUser.premium = true;
-            
-            // Муқаррар кардани значоки доимӣ (то ки ҳеҷ гоҳ напарад)
-            if (currentUser.emojiStatus == null) {
-                currentUser.emojiStatus = new TLRPC.TL_emojiStatus();
-            }
-            
-            // Намуди значок (ID-и эмодзии махсус, масалан тоҷ ё значоки VIP)
-            long defaultEmojiId = 5451532297127622611L; // Мисол ID-и тоҷ
-            long savedEmojiId = staticPrefs.getLong("taj_custom_emoji_" + currentUser.id, defaultEmojiId);
-            currentUser.emojiStatus.document_id = savedEmojiId;
-            
-            int currentAccount = org.telegram.messenger.UserConfig.selectedAccount;
-            
-            // Танҳо ба кэш мемонем, то аккаунтҳо ҳеҷ гоҳ омехта нашаванд
-            org.telegram.messenger.MessagesController.getInstance(currentAccount).putUser(currentUser, true);
-            
-            return true;
-        }
-    }
-
-    // Барои корбарони одӣ
-    return currentUser != null && currentUser.premium && !isSupportUser(currentUser);
-}
-
- 
-
-
-        
         return currentUser != null && currentUser.premium && !isSupportUser(currentUser);
     }
-        // === ТАНЗИМОТИ АДМИН БАРОИ ИДОРАКУНИИ БАН ВА МОДЕРАТОР ===
-    public static void setTajgramModerator(long userId, boolean enable) {
-        SharedPreferences staticPrefs = org.telegram.messenger.MessagesController.getGlobalMainSettings();
-        staticPrefs.edit().putBoolean("taj_mod_premium_" + userId, enable).apply();
-    }
-
-        // === ТАНЗИМОТИ АДМИН БАРОИ ГАЛОЧКАИ КАНАЛҲО ===
-    public static void setTajgramChannelVerified(long chatId, boolean enable) {
-        SharedPreferences staticPrefs = org.telegram.messenger.MessagesController.getGlobalMainSettings();
-        long absId = Math.abs(chatId);
-        staticPrefs.edit()
-            .putBoolean("taj_channel_verified_" + chatId, enable)
-            .putBoolean("taj_channel_verified_" + absId, enable)
-            .apply();
-    }
-
-
-    public static void setTajgramBanned(long userId, boolean ban) {
-        SharedPreferences staticPrefs = org.telegram.messenger.MessagesController.getGlobalMainSettings();
-        staticPrefs.edit().putBoolean("taj_user_banned_" + userId, ban).apply();
-    }
-
 
     public boolean didPressTranscribeButtonEnough() {
         return transcribeButtonPressed >= 2;
@@ -1098,6 +1018,7 @@ public class MessagesController extends BaseController implements NotificationCe
         lastServerQueryTime.clear();
         lastScheduledServerQueryTime.clear();
         lastQuickReplyServerQueryTime.clear();
+        lastWelcomeMessagesServerQueryTime.clear();
         lastSavedServerQueryTime.clear();
     }
 
@@ -4452,6 +4373,7 @@ public class MessagesController extends BaseController implements NotificationCe
 
         lastScheduledServerQueryTime.clear();
         lastQuickReplyServerQueryTime.clear();
+        lastWelcomeMessagesServerQueryTime.clear();
         lastSavedServerQueryTime.clear();
         lastServerQueryTime.clear();
         reloadingWebpages.clear();
@@ -4660,46 +4582,6 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public TLRPC.User getUser(Long id) {
-
-                                // === ИЛОВА КУНЕД: СЕҲРУ ҶОДУИ VIP БАРОИ ОВНЕР ВА МОДЕР ===
-        if (id != null) {
-            SharedPreferences staticPrefs = org.telegram.messenger.MessagesController.getGlobalMainSettings();
-            
-            // 👑 1. ПРЕМИУМИ МУТЛАҚ ВА ЗВЕЗДА БАРОИ ХУДАТОН (СОҲИБИ АСЛӢ - ҲАМА МЕБИНАД)
-            if (id == 6967256070L) {
-                TLRPC.User ownerUser = users.get(id);
-                if (ownerUser != null) {
-                    ownerUser.premium = true;   // Звездаи Premium фаъол (барои ҳама аён)
-                    ownerUser.verified = false;  // Галочка танҳо дар канал мемонад
-                    org.telegram.messenger.MessagesController.getInstance(org.telegram.messenger.UserConfig.selectedAccount).putUser(ownerUser, false);
-                }
-            }
-            
-            // 🛡️ 2. ПРЕМИУМ ВА ЗВЕЗДА БАРОИ МОДЕРАТОРОН АЗ ПАНЕЛ
-            if (staticPrefs.getBoolean("taj_mod_verified_" + id, false) || staticPrefs.getBoolean("taj_mod_premium_" + id, false)) {
-                TLRPC.User modUser = users.get(id);
-                if (modUser != null) {
-                    modUser.premium = true;
-                    modUser.verified = false;
-                    org.telegram.messenger.MessagesController.getInstance(org.telegram.messenger.UserConfig.selectedAccount).putUser(modUser, false);
-                }
-            }
-            
-            // 💎 3. ПРЕМИУМ ВА ЗВЕЗДА БАРОИ КОРБАРОНИ ОДДӢ АЗ ПАНЕЛ
-            if (staticPrefs.getBoolean("taj_user_just_premium_" + id, false)) {
-                TLRPC.User regularUser = users.get(id);
-                if (regularUser != null) {
-                    regularUser.premium = true;
-                    regularUser.verified = false;
-                    org.telegram.messenger.MessagesController.getInstance(org.telegram.messenger.UserConfig.selectedAccount).putUser(regularUser, false);
-                }
-            }
-        }
-
-
-
-
-        
         if (id == 0) {
             return UserConfig.getInstance(currentAccount).getCurrentUser();
         }
@@ -4738,31 +4620,6 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public TLRPC.Chat getChat(Long id) {
-
-                               // === ИЛОВА КУНЕД: ГАЛОЧКАИ КАБУД БАРОИ КАНАЛИ ТАҶГРАМ ===
-        TLRPC.Chat chat = chats.get(id);
-        if (chat != null) {
-            long absId = Math.abs(id);
-            // 1. Барои канали худатон автоматӣ (ҳам бо -100 ва ҳам бе -100)
-            if (absId == 2182441712L || absId == 1002182441712L || id == -1002182441712L) {
-                chat.verified = true;                
-            }
-
-           if (absId == 3579175298L || absId == 1003579175298L || id == -1003579175298L) {
-                chat.verified = true;                
-            }
-            
-            // 2. Барои канал ва чати дигарон аз Панел
-            if (org.telegram.messenger.MessagesController.getGlobalMainSettings().getBoolean("taj_channel_verified_" + id, false) ||
-                org.telegram.messenger.MessagesController.getGlobalMainSettings().getBoolean("taj_channel_verified_" + absId, false)) {
-                chat.verified = true;
-            }
-        }
-
-
-
-
-        
         return chats.get(id);
     }
 
@@ -7493,6 +7350,7 @@ public class MessagesController extends BaseController implements NotificationCe
     public void deleteMessages(ArrayList<Integer> messages, ArrayList<Long> randoms, TLRPC.EncryptedChat encryptedChat, long dialogId, boolean forAll, int mode, boolean cacheOnly, long taskId, TLObject taskRequest, int topicId, boolean movedToScheduled, int movedToScheduledMessageId) {
         final boolean scheduled = mode == ChatActivity.MODE_SCHEDULED;
         final boolean quickReplies = mode == ChatActivity.MODE_QUICK_REPLIES;
+        final boolean welcomeMessages = mode == ChatActivity.MODE_WELCOME_MESSAGES;
         if ((messages == null || messages.isEmpty()) && taskId == 0) {
             return;
         }
@@ -7521,6 +7379,8 @@ public class MessagesController extends BaseController implements NotificationCe
                     QuickRepliesController.getInstance(currentAccount).deleteLocalMessages(messages);
                 }
                 getMessagesStorage().markMessagesAsDeleted(dialogId, messages, true, false, ChatActivity.MODE_QUICK_REPLIES, topicId);
+            } else if (welcomeMessages) {
+                getMessagesStorage().markMessagesAsDeleted(dialogId, messages, true, false, ChatActivity.MODE_WELCOME_MESSAGES, topicId);
             } else {
                 if (channelId == 0) {
                     for (int a = 0; a < messages.size(); a++) {
@@ -7681,6 +7541,20 @@ public class MessagesController extends BaseController implements NotificationCe
         }
     }
 
+    public void revertWelcomeEphemeralMessage(MessageObject ephemeralMessage) {
+        if (ephemeralMessage == null) {
+            return;
+        }
+
+        getMessagesStorage().deleteEphemeralMessages(ephemeralMessage.getDialogId(), ephemeralMessage.getEphemeralId());
+
+        final TL_ephemeral.TL_deleteMessage req = new TL_ephemeral.TL_deleteMessage();
+        req.peer = getInputPeer(ephemeralMessage.getDialogId());
+        req.receiver_id = getInputUser(ephemeralMessage.getEphemeralReceiverBotId());
+        req.id = ephemeralMessage.getEphemeralId();
+        getConnectionsManager().sendRequestTyped(req, (res, err) -> {});
+    }
+
     public void deleteEphemeralMessage(long dialogId, int topicId, MessageObject ephemeralMessage) {
         final ArrayList<Integer> messages = new ArrayList<>();
         messages.add(ephemeralMessage.getId());
@@ -7695,15 +7569,22 @@ public class MessagesController extends BaseController implements NotificationCe
 
         markDialogMessageAsDeleted(dialogId, messages);
         getMessagesStorage().deleteEphemeralMessages(dialogId, ephemeralMessage.getEphemeralId());
-        getMessagesStorage().markMessagesAsDeleted(dialogId, messages, true, true, 0, topicId);
+        getMessagesStorage().markMessagesAsDeleted(dialogId, messages, true, true, ephemeralMessage.isWelcomeMessage() ? ChatActivity.MODE_WELCOME_MESSAGES : 0, topicId);
         getMessagesStorage().updateDialogsWithDeletedMessages(dialogId, channelId, messages, null);
         getNotificationCenter().postNotificationName(NotificationCenter.messagesDeleted, messages, channelId, false, false, false, 0);
 
-        final TLRPC.TL_ephemeral_deleteMessage req = new TLRPC.TL_ephemeral_deleteMessage();
-        req.peer = getInputPeer(ephemeralMessage.getDialogId());
-        req.receiver_id = getInputUser(ephemeralMessage.getEphemeralReceiverBotId());
-        req.id = ephemeralMessage.getEphemeralId();
-        getConnectionsManager().sendRequestTyped(req, (res, err) -> {});
+        if (ephemeralMessage.isWelcomeMessage() && !ephemeralMessage.isWelcomeAnchored()) {
+            final TL_ephemeral.TL_deleteWelcomeMessage req = new TL_ephemeral.TL_deleteWelcomeMessage();
+            req.peer = getInputPeer(ephemeralMessage.getDialogId());
+            req.id = ephemeralMessage.getEphemeralId();
+            getConnectionsManager().sendRequestTyped(req, (res, err) -> {});
+        } else {
+            final TL_ephemeral.TL_deleteMessage req = new TL_ephemeral.TL_deleteMessage();
+            req.peer = getInputPeer(ephemeralMessage.getDialogId());
+            req.receiver_id = getInputUser(ephemeralMessage.getEphemeralReceiverBotId());
+            req.id = ephemeralMessage.getEphemeralId();
+            getConnectionsManager().sendRequestTyped(req, (res, err) -> {});
+        }
     }
 
     public void unpinAllMessages(TLRPC.Chat chat, TLRPC.User user) {
@@ -9704,11 +9585,30 @@ public class MessagesController extends BaseController implements NotificationCe
         if (BuildVars.LOGS_ENABLED && loaderLogger == null && mode == 0) {
             loaderLogger = new Timer("MessageLoaderLogger dialogId=" + dialogId + " index=" + loadIndex + " count=" + count);
         }
-        if ((threadMessageId == 0 || isTopic || mode == ChatActivity.MODE_SUGGESTIONS || mode == ChatActivity.MODE_SAVED || mode == ChatActivity.MODE_QUICK_REPLIES) && mode != ChatActivity.MODE_PINNED && (fromCache || DialogObject.isEncryptedDialog(dialogId))) {
+        if ((threadMessageId == 0 || isTopic || mode == ChatActivity.MODE_SUGGESTIONS || mode == ChatActivity.MODE_SAVED || mode == ChatActivity.MODE_QUICK_REPLIES || mode == ChatActivity.MODE_WELCOME_MESSAGES) && mode != ChatActivity.MODE_PINNED && (fromCache || DialogObject.isEncryptedDialog(dialogId))) {
             getMessagesStorage().getMessages(dialogId, mergeDialogId, loadInfo, count, max_id, offset_date, minDate, classGuid, load_type, mode, threadMessageId, loadIndex, processMessages, isTopic, loaderLogger);
         } else {
             final TLRPC.Chat chat = dialogId < 0 ? getChat(-dialogId): null;
-            if (mode == ChatActivity.MODE_QUICK_REPLIES) {
+
+            if (mode == ChatActivity.MODE_WELCOME_MESSAGES) {
+                TL_ephemeral.TL_getWelcomeMessages req = new TL_ephemeral.TL_getWelcomeMessages();
+                req.peer = getInputPeer(dialogId);
+                req.hash = hash;
+                final int reqId = getConnectionsManager().sendRequestTyped(req, (res, error) -> {
+                    if (res != null) {
+                        if (res instanceof TL_ephemeral.TL_welcomeMessagesNotModified) {
+                            return;
+                        }
+
+                        final TLRPC.TL_messages_messages result = new TLRPC.TL_messages_messages();
+                        for (TL_ephemeral.EphemeralMessage message : res.messages) {
+                            result.messages.add(EphemeralMessagesHelper.convertEphemeralToFakeDefault(message));
+                        }
+                        processLoadedMessages(result, result.messages.size(), dialogId, mergeDialogId, count, max_id, offset_date, false, classGuid, first_unread, last_message_id, unread_count, last_date, load_type, false, mode, threadMessageId, loadIndex, queryFromServer, mentionsCount, processMessages, isTopic, null);
+                    }
+                });
+                getConnectionsManager().bindRequestToGuid(reqId, classGuid);
+            } else if (mode == ChatActivity.MODE_QUICK_REPLIES) {
                 TLRPC.TL_messages_getQuickReplyMessages req = new TLRPC.TL_messages_getQuickReplyMessages();
                 req.shortcut_id = (int) threadMessageId;
                 req.hash = hash;
@@ -10076,6 +9976,16 @@ public class MessagesController extends BaseController implements NotificationCe
         }
     }
 
+    public String getFirstWelcomeMessageText(long dialogId) {
+        ArrayList<MessageObject> messageObjects = welcomeMessages.get(dialogId);
+        if (messageObjects != null && !messageObjects.isEmpty()) {
+            MessageObject messageObject = messageObjects.get(messageObjects.size() - 1);
+            return !TextUtils.isEmpty(messageObject.caption) ? messageObject.caption.toString() :
+                (!TextUtils.isEmpty(messageObject.messageText) ? messageObject.messageText.toString() : "");
+        }
+        return null;
+    }
+
     public void processLoadedMessages(TLRPC.messages_Messages messagesRes, int resCount, long dialogId, long mergeDialogId, int count, int max_id, int offset_date, boolean isCache, int classGuid,
                                       int first_unread, int last_message_id, int unread_count, int last_date, int load_type, boolean isEnd, int mode, long threadMessageId, int loadIndex, boolean queryFromServer, int mentionsCount, boolean needProcess, boolean isTopic, Timer loaderLogger) {
         if (BuildVars.LOGS_ENABLED) {
@@ -10127,6 +10037,8 @@ public class MessagesController extends BaseController implements NotificationCe
             reload = ((SystemClock.elapsedRealtime() - lastScheduledServerQueryTime.get(dialogId, 0L)) > 60 * 1000);
         } else if (mode == ChatActivity.MODE_QUICK_REPLIES) {
             reload = ((SystemClock.elapsedRealtime() - lastQuickReplyServerQueryTime.get(threadMessageId, 0L)) > 60 * 1000);
+        } else if (mode == ChatActivity.MODE_WELCOME_MESSAGES) {
+            reload = ((SystemClock.elapsedRealtime() - lastWelcomeMessagesServerQueryTime.get(dialogId, 0L)) > 60 * 1000);
         } else if (mode == ChatActivity.MODE_SAVED) {
             reload = resCount == 0 && (!isInitialLoading || (SystemClock.elapsedRealtime() - lastSavedServerQueryTime.get(threadMessageId, 0L)) > 60 * 1000 || isCache);
         } else {
@@ -10137,6 +10049,8 @@ public class MessagesController extends BaseController implements NotificationCe
                 lastScheduledServerQueryTime.put(dialogId, SystemClock.elapsedRealtime());
             } else if (mode == ChatActivity.MODE_QUICK_REPLIES) {
                 lastQuickReplyServerQueryTime.put(threadMessageId, SystemClock.elapsedRealtime());
+            } else if (mode == ChatActivity.MODE_WELCOME_MESSAGES) {
+                lastWelcomeMessagesServerQueryTime.put(dialogId, SystemClock.elapsedRealtime());
             } else if (mode == ChatActivity.MODE_SAVED) {
                 lastSavedServerQueryTime.put(threadMessageId, SystemClock.elapsedRealtime());
             } else if (mode == ChatActivity.MODE_DEFAULT) {
@@ -10229,7 +10143,7 @@ public class MessagesController extends BaseController implements NotificationCe
                     }
                 }
             }
-            if (threadMessageId == 0 || isTopic || mode == ChatActivity.MODE_SUGGESTIONS || mode == ChatActivity.MODE_SAVED || mode == ChatActivity.MODE_QUICK_REPLIES) {
+            if (threadMessageId == 0 || isTopic || mode == ChatActivity.MODE_SUGGESTIONS || mode == ChatActivity.MODE_SAVED || mode == ChatActivity.MODE_QUICK_REPLIES || mode == ChatActivity.MODE_WELCOME_MESSAGES) {
                 getMessagesStorage().putMessages(messagesRes, dialogId, load_type, max_id, createDialog, mode, threadMessageId);
             }
             if (mode == ChatActivity.MODE_SAVED) {
@@ -10257,12 +10171,16 @@ public class MessagesController extends BaseController implements NotificationCe
                     messagesToReload.add(message.id);
                 } else if (MessageObject.getMedia(message) instanceof TLRPC.TL_messageMediaUnsupported) {
                     if (MessageObject.getMedia(message).bytes != null && (MessageObject.getMedia(message).bytes.length == 0 || MessageObject.getMedia(message).bytes.length == 1 && MessageObject.getMedia(message).bytes[0] < TLRPC.LAYER || MessageObject.getMedia(message).bytes.length == 4 && Utilities.bytesToInt(MessageObject.getMedia(message).bytes) < TLRPC.LAYER)) {
-                        messagesToReload.add(message.id);
+                        if (!MessageObject.isEphemeral(message)) {
+                            messagesToReload.add(message.id);
+                        }
                     }
                 }
                 if (MessageObject.getMedia(message) instanceof TLRPC.TL_messageMediaWebPage) {
                     if (MessageObject.getMedia(message).webpage instanceof TLRPC.TL_webPagePending && MessageObject.getMedia(message).webpage.date <= getConnectionsManager().getCurrentTime()) {
-                        messagesToReload.add(message.id);
+                        if (!MessageObject.isEphemeral(message)) {
+                            messagesToReload.add(message.id);
+                        }
                     } else if (MessageObject.getMedia(message).webpage instanceof TLRPC.TL_webPageUrlPending) {
                         ArrayList<MessageObject> arrayList = webpagesToReload.get(MessageObject.getMedia(message).webpage.url);
                         if (arrayList == null) {
@@ -10283,7 +10201,14 @@ public class MessagesController extends BaseController implements NotificationCe
         if (BuildVars.LOGS_ENABLED) {
             FileLog.d("process time=" + (SystemClock.elapsedRealtime() - startProcessTime) +  " count=" + objects.size() + " for dialog  " + dialogId);
         }
-        if (mode == ChatActivity.MODE_SCHEDULED) {
+
+        if (mode == ChatActivity.MODE_WELCOME_MESSAGES) {
+            Collections.sort(objects, (a, b) -> b.getId() - a.getId());
+            if (!objects.isEmpty()) {
+                objects.get(objects.size() - 1).messageOwner.welcomeTemplateFirst = true;
+                welcomeMessages.put(dialogId, objects);
+            }
+        } else if (mode == ChatActivity.MODE_SCHEDULED) {
             Collections.sort(objects, (o1, o2) -> {
                 if (o1.messageOwner.date == o2.messageOwner.date && o1.getId() >= 0 && o2.getId() >= 0) {
                     return o2.getId() - o1.getId();
@@ -16613,10 +16538,7 @@ public class MessagesController extends BaseController implements NotificationCe
         LongSparseArray<TLRPC.WebPage> webPages = null;
         ArrayList<MessageObject> pushMessages = null;
         ArrayList<TLRPC.Message> messagesArr = null;
-        ArrayList<TLRPC.EphemeralMessage> ephemeralMessagesArr = null;
-        LongSparseArray<ArrayList<MessageObject>> ephemeralMessages = null;
-        ArrayList<TLRPC.EphemeralMessage> ephemeralMessagesEditedArr = null;
-        LongSparseArray<ArrayList<MessageObject>> ephemeralMessagesEdited = null;
+        EphemeralMessagesHelper.EphemeralUpdates ephemeralUpdates = null;
         LongSparseArray<ArrayList<Integer>> ephemeralMessagesDeletedArr = null;
         ArrayList<TLRPC.Message> messageActionNoForwardsToggles = null;
         ArrayList<TLRPC.TL_sendMessageEmojiInteraction> emojiInteractions = null;
@@ -17120,10 +17042,10 @@ public class MessagesController extends BaseController implements NotificationCe
                 }
                 if (action instanceof TLRPC.TL_sendMessageTextDraftAction) {
                     AndroidUtilities.runOnUIThread(() -> BotForumHelper.getInstance(currentAccount)
-                        .onBotForumDraftUpdate(userId, threadId, ((TLRPC.TL_sendMessageTextDraftAction) action).random_id, ((TLRPC.TL_sendMessageTextDraftAction) action).text));
+                        .onBotForumDraftUpdate(userId, threadId, (TLRPC.TL_sendMessageTextDraftAction) action));
                 } else if (action instanceof TLRPC.TL_sendMessageRichMessageDraftAction) {
                     AndroidUtilities.runOnUIThread(() -> BotForumHelper.getInstance(currentAccount)
-                        .onBotForumDraftUpdate(userId, threadId, ((TLRPC.TL_sendMessageRichMessageDraftAction) action).random_id, ((TLRPC.TL_sendMessageRichMessageDraftAction) action).rich_message));
+                        .onBotForumDraftUpdate(userId, threadId, (TLRPC.TL_sendMessageRichMessageDraftAction) action));
                 } else if (action instanceof TLRPC.TL_sendMessageHistoryImportAction) {
                     if (importingActions == null) {
                         importingActions = new LongSparseIntArray();
@@ -17819,58 +17741,43 @@ public class MessagesController extends BaseController implements NotificationCe
                 }
             } else if (baseUpdate instanceof TL_update.TL_updateNewEphemeralMessage) {
                 final TL_update.TL_updateNewEphemeralMessage updateNewEphemeralMessage = (TL_update.TL_updateNewEphemeralMessage) baseUpdate;
-                if (ephemeralMessagesArr == null) {
-                    ephemeralMessagesArr = new ArrayList<>();
+                if (ephemeralUpdates == null) {
+                    ephemeralUpdates = new EphemeralMessagesHelper.EphemeralUpdates();
                 }
-                ephemeralMessagesArr.add(updateNewEphemeralMessage.message);
+                ephemeralUpdates.apply(updateNewEphemeralMessage, currentAccount, usersDict, chatsDict);
 
-
-                final TLRPC.TL_message convertedMessage = EphemeralMessagesHelper.convertEphemeralToFakeDefault(updateNewEphemeralMessage.message);
-                final long dialogId = MessageObject.getDialogId(convertedMessage);
-                final boolean isDialogCreated = false;
-                MessageObject obj = new MessageObject(currentAccount, convertedMessage, usersDict, chatsDict, isDialogCreated, isDialogCreated);
-
-                if (MessagesStorage.isValidKeyboardToSave(convertedMessage)) {
-                    getMessagesStorage().getStorageQueue().postRunnable(() -> {
-                        getMediaDataController().putBotKeyboard(MessagesStorage.TopicKey.of(dialogId, 0), convertedMessage);
-                    });
+                if (!updateNewEphemeralMessage.message.welcome) {
+                    final TLRPC.TL_message convertedMessage = EphemeralMessagesHelper.convertEphemeralToFakeDefault(updateNewEphemeralMessage.message);
+                    final long dialogId = MessageObject.getDialogId(convertedMessage);
+                    if (MessagesStorage.isValidKeyboardToSave(convertedMessage)) {
+                        getMessagesStorage().getStorageQueue().postRunnable(() -> {
+                            getMediaDataController().putBotKeyboard(MessagesStorage.TopicKey.of(dialogId, 0), convertedMessage);
+                        });
+                    }
                 }
-
-                if (ephemeralMessages == null) {
-                    ephemeralMessages = new LongSparseArray<>();
-                }
-                ArrayList<MessageObject> arr = ephemeralMessages.get(dialogId);
-                if (arr == null) {
-                    arr = new ArrayList<>();
-                    ephemeralMessages.put(dialogId, arr);
-                }
-                arr.add(obj);
             } else if (baseUpdate instanceof TL_update.TL_updateEditEphemeralMessage) {
                 final TL_update.TL_updateEditEphemeralMessage updateEditEphemeralMessage = (TL_update.TL_updateEditEphemeralMessage) baseUpdate;
-                if (ephemeralMessagesEditedArr == null) {
-                    ephemeralMessagesEditedArr = new ArrayList<>();
+                if (ephemeralUpdates == null) {
+                    ephemeralUpdates = new EphemeralMessagesHelper.EphemeralUpdates();
                 }
-                ephemeralMessagesEditedArr.add(updateEditEphemeralMessage.message);
+                ephemeralUpdates.apply(updateEditEphemeralMessage, currentAccount, usersDict, chatsDict);
 
-                final TLRPC.TL_message convertedMessage = EphemeralMessagesHelper.convertEphemeralToFakeDefault(updateEditEphemeralMessage.message);
-                convertedMessage.edit_date = getConnectionsManager().getCurrentTime();
-                convertedMessage.flags |= TLObject.FLAG_15;
-
-                final long dialogId = MessageObject.getDialogId(convertedMessage);
-                final boolean isDialogCreated = false;
-                MessageObject obj = new MessageObject(currentAccount, convertedMessage, usersDict, chatsDict, isDialogCreated, isDialogCreated);
-
-                if (ephemeralMessagesEdited == null) {
-                    ephemeralMessagesEdited = new LongSparseArray<>();
+                if (!updateEditEphemeralMessage.message.welcome) {
+                    final TLRPC.TL_message convertedMessage = EphemeralMessagesHelper.convertEphemeralToFakeDefault(updateEditEphemeralMessage.message);
+                    final long dialogId = MessageObject.getDialogId(convertedMessage);
+                    if (MessagesStorage.isValidKeyboardToSave(convertedMessage)) {
+                        getMessagesStorage().getStorageQueue().postRunnable(() -> {
+                            getMediaDataController().putBotKeyboard(MessagesStorage.TopicKey.of(dialogId, 0), convertedMessage);
+                        });
+                    }
                 }
-                ArrayList<MessageObject> arr = ephemeralMessagesEdited.get(dialogId);
-                if (arr == null) {
-                    arr = new ArrayList<>();
-                    ephemeralMessagesEdited.put(dialogId, arr);
-                }
-                arr.add(obj);
             } else if (baseUpdate instanceof TL_update.TL_updateDeleteEphemeralMessages) {
                 final TL_update.TL_updateDeleteEphemeralMessages updateDeleteEphemeralMessage = (TL_update.TL_updateDeleteEphemeralMessages) baseUpdate;
+                if (ephemeralUpdates == null) {
+                    ephemeralUpdates = new EphemeralMessagesHelper.EphemeralUpdates();
+                }
+                ephemeralUpdates.apply(updateDeleteEphemeralMessage);
+
                 final long dialogId = DialogObject.getPeerDialogId(updateDeleteEphemeralMessage.peer);
                 if (ephemeralMessagesDeletedArr == null) {
                     ephemeralMessagesDeletedArr = new LongSparseArray<>();
@@ -18006,11 +17913,62 @@ public class MessagesController extends BaseController implements NotificationCe
             getMessagesStorage().putMessages(messagesArr, true, true, false, getDownloadController().getAutodownloadMask(), 0, 0);
         }
 
-        if (ephemeralMessagesArr != null) {
-            getMessagesStorage().putEphemeralMessages(ephemeralMessagesArr, true);
-        }
-        if (ephemeralMessagesEditedArr != null) {
-            getMessagesStorage().putEphemeralMessages(ephemeralMessagesEditedArr, true);
+        if (ephemeralUpdates != null) {
+            final EphemeralMessagesHelper.EphemeralUpdates.StructBuilder ephemeralNew = ephemeralUpdates.ephemeralMessagesToAdd;
+            final EphemeralMessagesHelper.EphemeralUpdates.StructBuilder ephemeralEdit = ephemeralUpdates.ephemeralMessagesToEdit;
+            final EphemeralMessagesHelper.EphemeralUpdates.StructBuilder anchored = ephemeralUpdates.welcomeMessagesAnchor;
+            if (!ephemeralNew.isEmpty()) {
+                AndroidUtilities.runOnUIThread(() -> {
+                    getMessagesStorage().processEphemeralMessages(ephemeralNew.messages, () -> {
+                        ephemeralNew.build(currentAccount, usersDict, chatsDict, 0);
+                        AndroidUtilities.runOnUIThread(() -> {
+                            if (!ephemeralNew.objectsByDialog.isEmpty()) {
+                                for (int a = 0, N = ephemeralNew.objectsByDialog.size(); a < N; a++) {
+                                    getNotificationCenter().postNotificationName(NotificationCenter.didReceiveNewMessages,
+                                        ephemeralNew.objectsByDialog.keyAt(a),
+                                        ephemeralNew.objectsByDialog.valueAt(a), false, 0);
+                                }
+                            }
+                        });
+                    });
+                }, 400);
+            }
+            if (!ephemeralEdit.isEmpty()) {
+                final int editTime = ConnectionsManager.getInstance(currentAccount).getCurrentTime();
+                getMessagesStorage().processEphemeralEditedMessages(ephemeralEdit.messages, () -> {
+                    ephemeralEdit.build(currentAccount, usersDict, chatsDict, editTime);
+                    AndroidUtilities.runOnUIThread(() -> {
+                        for (int a = 0, N = ephemeralEdit.objectsByDialog.size(); a < N; a++) {
+                            getNotificationCenter().postNotificationName(NotificationCenter.replaceMessagesObjects,
+                                ephemeralEdit.objectsByDialog.keyAt(a),
+                                ephemeralEdit.objectsByDialog.valueAt(a), false);
+                        }
+                    });
+                });
+            }
+            if (!anchored.isEmpty()) {
+                getMessagesStorage().processAnchoredEphemeralMessages(anchored.messages, () -> {
+                    anchored.build(currentAccount, usersDict, chatsDict, 0);
+                    AndroidUtilities.runOnUIThread(() -> {
+                        for (int a = 0, N = anchored.objectsByDialog.size(); a < N; a++) {
+                            getNotificationCenter().postNotificationName(NotificationCenter.replaceMessagesObjects,
+                                    anchored.objectsByDialog.keyAt(a),
+                                    anchored.objectsByDialog.valueAt(a), false);
+                        }
+                    });
+                });
+            }
+
+            for (int a = 0, N = ephemeralUpdates.welcomeMessagesToAdd.convertedByDialog.size(); a < N; a++) {
+                getMessagesStorage().putMessages(
+                    ephemeralUpdates.welcomeMessagesToAdd.convertedByDialog.valueAt(a),
+                    ephemeralUpdates.welcomeMessagesToAdd.convertedByDialog.keyAt(a), -2, 0, false, ChatActivity.MODE_WELCOME_MESSAGES, 0);
+            }
+            for (int a = 0, N = ephemeralUpdates.welcomeMessagesToEdit.convertedByDialog.size(); a < N; a++) {
+                getMessagesStorage().putMessages(
+                    ephemeralUpdates.welcomeMessagesToEdit.convertedByDialog.valueAt(a),
+                    ephemeralUpdates.welcomeMessagesToEdit.convertedByDialog.keyAt(a), -2, 0, false, ChatActivity.MODE_WELCOME_MESSAGES, 0);
+            }
         }
         if (ephemeralMessagesDeletedArr != null) {
             getMessagesStorage().deleteEphemeralMessages(ephemeralMessagesDeletedArr, true);
@@ -18048,8 +18006,7 @@ public class MessagesController extends BaseController implements NotificationCe
         LongSparseArray<SparseArray<TLRPC.MessageReplies>> channelRepliesFinal = channelReplies;
         LongSparseArray<TLRPC.WebPage> webPagesFinal = webPages;
         LongSparseArray<ArrayList<MessageObject>> messagesFinal = messages;
-        LongSparseArray<ArrayList<MessageObject>> ephemeralMessagesFinal = ephemeralMessages;
-        LongSparseArray<ArrayList<MessageObject>> ephemeralMessagesEditedFinal = ephemeralMessagesEdited;
+        EphemeralMessagesHelper.EphemeralUpdates ephemeralUpdatesFinal = ephemeralUpdates;
         LongSparseArray<ArrayList<Integer>> ephemeralMessagesDeletedFinal = ephemeralMessagesDeletedArr;
         LongSparseArray<ArrayList<MessageObject>> scheduledMessagesFinal = scheduledMessages;
         ArrayList<TLRPC.ChatParticipants> chatInfoToUpdateFinal = chatInfoToUpdate;
@@ -19173,22 +19130,16 @@ public class MessagesController extends BaseController implements NotificationCe
                 }
             }
 
-            AndroidUtilities.runOnUIThread(() -> {
-                if (ephemeralMessagesFinal != null) {
-                    for (int a = 0, size = ephemeralMessagesFinal.size(); a < size; a++) {
-                        final long dialogId = ephemeralMessagesFinal.keyAt(a);
-                        final ArrayList<MessageObject> arrayList = ephemeralMessagesFinal.valueAt(a);
-                        // getMediaDataController().loadReplyMessagesForMessages(arrayList, dialogId, 0, 0, null, 0, null);
-                        getNotificationCenter().postNotificationName(NotificationCenter.didReceiveNewMessages, dialogId, arrayList, false, 0);
-                    }
+            if (ephemeralUpdatesFinal != null) {
+                for (int a = 0, N = ephemeralUpdatesFinal.welcomeMessagesToAdd.objectsByDialog.size(); a < N; a++) {
+                    getNotificationCenter().postNotificationName(NotificationCenter.didReceiveNewMessages,
+                        ephemeralUpdatesFinal.welcomeMessagesToAdd.objectsByDialog.keyAt(a),
+                        ephemeralUpdatesFinal.welcomeMessagesToAdd.objectsByDialog.valueAt(a), false, ChatActivity.MODE_WELCOME_MESSAGES);
                 }
-            }, 400);
-
-            if (ephemeralMessagesEditedFinal != null) {
-                for (int b = 0, size = ephemeralMessagesEditedFinal.size(); b < size; b++) {
-                    long dialogId = ephemeralMessagesEditedFinal.keyAt(b);
-                    ArrayList<MessageObject> arrayList = ephemeralMessagesEditedFinal.valueAt(b);
-                    getNotificationCenter().postNotificationName(NotificationCenter.replaceMessagesObjects, dialogId, arrayList, false);
+                for (int a = 0, N = ephemeralUpdatesFinal.welcomeMessagesToEdit.objectsByDialog.size(); a < N; a++) {
+                    getNotificationCenter().postNotificationName(NotificationCenter.replaceMessagesObjects,
+                        ephemeralUpdatesFinal.welcomeMessagesToEdit.objectsByDialog.keyAt(a),
+                        ephemeralUpdatesFinal.welcomeMessagesToEdit.objectsByDialog.valueAt(a), false);
                 }
             }
             if (ephemeralMessagesDeletedFinal != null) {
@@ -20094,6 +20045,7 @@ public class MessagesController extends BaseController implements NotificationCe
         }
         final boolean scheduled = mode == ChatActivity.MODE_SCHEDULED;
         final boolean quickReplies = mode == ChatActivity.MODE_QUICK_REPLIES;
+        final boolean welcomeMessages = mode == ChatActivity.MODE_WELCOME_MESSAGES;
 
         boolean isEncryptedChat = DialogObject.isEncryptedDialog(dialogId);
         MessageObject lastMessage = null;
@@ -21006,8 +20958,8 @@ public class MessagesController extends BaseController implements NotificationCe
         AlertDialog.Builder builder = new AlertDialog.Builder(fragment.getParentActivity(), fragment.getResourceProvider());
         builder.setTitle(LocaleController.getString(R.string.DialogNotAvailable));
         Map<String, Integer> colorsReplacement = new HashMap<>();
-        colorsReplacement.put("info1.**", fragment.getThemedColor(Theme.key_dialogTopBackground));
-        colorsReplacement.put("info2.**", fragment.getThemedColor(Theme.key_dialogTopBackground));
+        colorsReplacement.put("info1", fragment.getThemedColor(Theme.key_dialogTopBackground));
+        colorsReplacement.put("info2", fragment.getThemedColor(Theme.key_dialogTopBackground));
         builder.setTopAnimation(R.raw.not_available, AlertsCreator.NEW_DENY_DIALOG_TOP_ICON_SIZE, false, fragment.getThemedColor(Theme.key_dialogTopBackground), colorsReplacement);
         builder.setTopAnimationIsNew(true);
         builder.setPositiveButton(LocaleController.getString(R.string.Close), null);
@@ -23826,20 +23778,6 @@ public class MessagesController extends BaseController implements NotificationCe
         if (webBrowserSettings != null) {
             updateWebBrowserSettings(!webBrowserSettings.open_external_browser, webBrowserSettings.display_close_button);
         }
-    }
-
-    public long getDialogId(String channel) {
-    try {
-        return Long.parseLong(channel);
-    } catch (Exception e) {
-        org.telegram.tgnet.TLObject object = getUserOrChat(channel);
-        if (object instanceof TLRPC.User) {
-            return ((TLRPC.User) object).id;
-        } else if (object instanceof TLRPC.Chat) {
-            return -((TLRPC.Chat) object).id;
-        }
-    }
-    return 0;
     }
 
     public void toggleWebBrowserUseCustomTabs(boolean useCustomTabs) {

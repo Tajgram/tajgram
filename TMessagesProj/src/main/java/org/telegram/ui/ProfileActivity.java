@@ -5327,29 +5327,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         avatarGooey.addView(avatarContainer, LayoutHelper.createFrame(100, 100, Gravity.TOP | Gravity.LEFT));
         avatarContainer2.addView(avatarGooey, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
-                        // === START TAJGRAM USER ID UNDER STATUS ===
-        if (avatarContainer2 != null) {
-            android.widget.TextView userIdTextView = new android.widget.TextView(context);
-            String label = org.telegram.messenger.LocaleController.getString("UserIdLabel", org.telegram.messenger.R.string.UserIdLabel);
-            userIdTextView.setText(label + ": " + userId);
-            userIdTextView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
-            userIdTextView.setTextColor(org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_profile_status));
-            
-            userIdTextView.setOnClickListener(v -> {
-                org.telegram.messenger.AndroidUtilities.addToClipboard(String.valueOf(userId));
-                if (getContext() != null) {
-                    android.widget.Toast.makeText(getContext(), 
-                        org.telegram.messenger.LocaleController.getString("UserIdCopied", org.telegram.messenger.R.string.UserIdCopied), 
-                        android.widget.Toast.LENGTH_SHORT).show();
-                }
-            });
-            
-            avatarContainer2.addView(userIdTextView, org.telegram.ui.Components.LayoutHelper.createLinear(org.telegram.ui.Components.LayoutHelper.WRAP_CONTENT, org.telegram.ui.Components.LayoutHelper.WRAP_CONTENT, android.view.Gravity.CENTER_HORIZONTAL, 0, 2, 0, 0));
-        }
-        // === END TAJGRAM USER ID UNDER STATUS ===
-
-
-
+                        
 
         
 //        avatarContainer2.addView(avatarContainer, LayoutHelper.createFrame(100, 100, Gravity.TOP | Gravity.LEFT, 64, 0, 0, 0));

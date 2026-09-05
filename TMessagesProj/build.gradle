@@ -161,11 +161,6 @@ android {
         coreLibraryDesugaringEnabled true
     }
 
-    dependenciesInfo {
-        includeInApk false
-        includeInBundle false
-    }
-
     defaultConfig {
         minSdk 23
 

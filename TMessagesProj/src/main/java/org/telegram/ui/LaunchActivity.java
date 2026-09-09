@@ -383,7 +383,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
             systemBlurEnabled = aBoolean;
         }
     };
-
+    
     private FlagSecureReason flagSecureReason;
     private BroadcastReceiver debugThemeReceiver;
     private boolean debugInstantThemeSwitch;

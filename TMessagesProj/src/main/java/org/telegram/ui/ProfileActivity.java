@@ -5739,19 +5739,23 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 sharedMediaLayout.setPinnedToTop(sharedMediaLayout.getY() <= 0);
                 updateBottomButtonY();
 
-                // ТАНЗИМИ ИД ДАР СКРОЛЛ (ЗАВЕЗОНИДАН БА АВАТАР)
+                // === ТАНЗИМИ ИД ДАР СКРОЛЛ (ЗАВЕЗОНИДАН БА СТАТУС) ===
 if (avatarContainer2 != null) {
     android.view.View userIdView = avatarContainer2.findViewWithTag("user_id_text_view");
     if (userIdView != null) {
-        float translationY = avatarContainer2.getTranslationY();
-        userIdView.setTranslationY(translationY);
-        if (translationY < -org.telegram.messenger.AndroidUtilities.dp(46)) {
-            userIdView.setAlpha(0.0f);
+        // Месанҷем, ки оё матни статус (в сети) дар ProfileActivity ҳаст ё не
+        if (statusTextView != null) {
+            // ИД-ро аниқ мисли матни статус ҳаракат медиҳем
+            userIdView.setTranslationY(statusTextView.getTranslationY());
+            userIdView.setAlpha(statusTextView.getAlpha());
         } else {
-            userIdView.setAlpha(1.0f);
+            // Агар ба статус дастрасӣ набошад, вобаста ба ҳаракати худи контейнер кор мекунад
+            // Вале беҳтараш дар сатри боло statusTextView-ро истифода баред
+            userIdView.setTranslationY(avatarContainer2.getTranslationY());
         }
     }
-}                      
+}
+
 
                 
             }

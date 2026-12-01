@@ -12008,7 +12008,7 @@
     <string name="WidgetOpenLinkTitle">Open link</string>
     <string name="WidgetOpenLinkText">This widget wants to open:\n%1$s</string>
     <string name="WidgetTextCopied">Copied: %1$s</string>
-    <string name="NewContactPhoneNotOnTelegram">This phone number is not on Telegram. **Invite >**</string>
+    <string name="NewContactPhoneNotOnTelegram">This phone number is not on Tajgram. **Invite >**</string>
     <string name="NewContactPhoneInContacts">This phone number is already in your contacts. **View >**</string>
     <string name="NewContactPhoneOnTelegram">This phone number is on Telegram.</string>
     <string name="StoryPrivacyGroupNoContacts">All group members are not in your contact list.</string>
@@ -12016,7 +12016,7 @@
     <string name="StoryPrivacyGroupNonContacts_other">%1$d members are not in your contact list</string>
     <string name="StoryPrivacyGroupAddContacts_one">Add %1$d contact</string>
     <string name="StoryPrivacyGroupAddContacts_other">Add %1$d contacts</string>
-    <string name="ForwardHideSenderNamePremium">Subscribe to **Telegram Premium** to forward formatted messages without the sender’s name.</string>
+    <string name="ForwardHideSenderNamePremium">Subscribe to **Tajgram Premium** to forward formatted messages without the sender’s name.</string>
     <string name="StoryEditWaitUpload">Wait until current upload is complete</string>
     <string name="UnsupportedContent">Unsupported content</string>
     <string name="LocationPoweredBy">Powered by</string>
@@ -12036,7 +12036,7 @@
     <string name="SpeechToTextTranscriptionOnDevice">On Device</string>
     <string name="SpeechToTextTranscriptionCloud">Cloud-based</string>
     <string name="SpeechToTextTranscriptionInfo">Cloud-based transcription (Premium only) is more accurate and supports more languages.</string>
-    <string name="SpeechToTextTranscriptionCloudPremium">Subscribe to **Telegram Premium** to unlock cloud-based transcription.</string>
+    <string name="SpeechToTextTranscriptionCloudPremium">Subscribe to **Tajgram Premium** to unlock cloud-based transcription.</string>
     <string name="SpeechToTextSettings">Settings</string>
     <string name="SpeechToTextAutoDetect">Auto-Detect</string>
     <string name="SpeechToTextInformerDictationText">Speak a voice message and send it as text.</string>
@@ -12075,8 +12075,8 @@
     <string name="SpeechToTextPrivacyCompactText">About 30 MB per language. Keep only the ones you need.</string>
     <string name="SpeechToTextPrivacyFully">Fully Private</string>
     <string name="SpeechToTextPrivacyFullyText">Nothing leaves the phone. Transcription is done on your device.</string>
-    <string name="SpeechToTextPrivacyModels">Models by Telegram</string>
-    <string name="SpeechToTextPrivacyModelsText">Custom speech-to-text AI models trained in-house by Telegram.</string>
+    <string name="SpeechToTextPrivacyModels">Models by Tajgram</string>
+    <string name="SpeechToTextPrivacyModelsText">Custom speech-to-text AI models trained in-house by Tajgram.</string>
     <string name="SpeechToTextPrivacyLanguages">Compact Languages</string>
     <string name="SpeechToTextPrivacyLanguagesText">Only 30 MB per language group. Keep only the ones you need.</string>
     <string name="SpeechToTextPlateTitle">Dictation</string>

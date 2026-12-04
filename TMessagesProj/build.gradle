@@ -185,8 +185,7 @@ android {
             minifyEnabled false
             shrinkResources false
             multiDexEnabled true
-            // proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), '../TMessagesProj/proguard-rules.pro', '../TMessagesProj/proguard-rules-beta.pro'
-
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), '../TMessagesProj/proguard-rules.pro', '../TMessagesProj/proguard-rules-beta.pro'
             ndk.debugSymbolLevel = 'FULL'
             buildConfigField("long", "VERSION_CODE", "${APP_VERSION_CODE}")
             buildConfigField("String", "VERSION_NAME", "\"${APP_VERSION_NAME}\"")
@@ -212,7 +211,7 @@ android {
             jniDebuggable false
             minifyEnabled true
             multiDexEnabled true
-            // proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), '../TMessagesProj/proguard-rules.pro', '../TMessagesProj/proguard-rules-beta.pro'
+            '
 
             ndk.debugSymbolLevel = 'FULL'
             buildConfigField("long", "VERSION_CODE", "${APP_VERSION_CODE}")
@@ -239,8 +238,7 @@ android {
             jniDebuggable false
             minifyEnabled true
             multiDexEnabled true
-            // proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), '../TMessagesProj/proguard-rules.pro', '../TMessagesProj/proguard-rules-beta.pro'
-
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), '../TMessagesProj/proguard-rules.pro', '../TMessagesProj/proguard-rules-beta.pro'
             ndk.debugSymbolLevel = 'FULL'
             buildConfigField("long", "VERSION_CODE", "${APP_VERSION_CODE}")
             buildConfigField("String", "VERSION_NAME", "\"${APP_VERSION_NAME}\"")
@@ -266,7 +264,7 @@ android {
             jniDebuggable false
             minifyEnabled true
             multiDexEnabled true
-           // proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), '../TMessagesProj/proguard-rules.pro', '../TMessagesProj/proguard-rules-beta.pro'
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), '../TMessagesProj/proguard-rules.pro', '../TMessagesProj/proguard-rules-beta.pro'
 
             ndk.debugSymbolLevel = 'FULL'
             buildConfigField("long", "VERSION_CODE", "${APP_VERSION_CODE}")
@@ -293,7 +291,7 @@ android {
             jniDebuggable false
             minifyEnabled true
             multiDexEnabled true
-            // proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), '../TMessagesProj/proguard-rules.pro', '../TMessagesProj/proguard-rules-beta.pro'
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), '../TMessagesProj/proguard-rules.pro', '../TMessagesProj/proguard-rules-beta.pro'
 
             ndk.debugSymbolLevel = 'FULL'
             buildConfigField("long", "VERSION_CODE", "${APP_VERSION_CODE}")
@@ -320,7 +318,7 @@ android {
             minifyEnabled true
             shrinkResources false
             multiDexEnabled true
-            // proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), '../TMessagesProj/proguard-rules.pro', '../TMessagesProj/proguard-rules-beta.pro'
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), '../TMessagesProj/proguard-rules.pro', '../TMessagesProj/proguard-rules-beta.pro'
 
             ndk.debugSymbolLevel = 'FULL'
             buildConfigField("long", "VERSION_CODE", "${APP_VERSION_CODE}")
